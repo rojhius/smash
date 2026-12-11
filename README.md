@@ -1,6 +1,10 @@
 # Smash
 
-App web para reservar pistas de pádel y tenis. Proyecto de portafolio con datos de ejemplo de seis clubes de Barcelona.
+App web para reservar pistas de pádel y tenis.
+
+**Demo:** https://smash-tepa.vercel.app/
+
+ Proyecto de portafolio con datos de ejemplo de seis clubes de Barcelona.
 
 ## Qué incluye
 
