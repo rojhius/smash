@@ -76,7 +76,7 @@ function Tile({ number, title, icon: Icon, children }: {
   return <section className="card min-w-0 p-4 sm:p-5" aria-labelledby={`day-feature-${number}`}>
     <header className="mb-4 flex items-center gap-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ball-soft text-ink"><Icon size={20} aria-hidden="true" /></span>
-      <div><p className="label">Mejora {number}</p><h3 className="font-display text-xl font-bold leading-tight" id={`day-feature-${number}`}>{title}</h3></div>
+      <div><h3 className="font-display text-xl font-bold leading-tight" id={`day-feature-${number}`}>{title}</h3></div>
     </header>
     {children}
   </section>

@@ -70,7 +70,6 @@ const formClass = 'min-h-11 w-full rounded-xl border border-line bg-white px-3 p
 function Card({ num, title, lead, children }: { num: string; title: string; lead: string; children: ReactNode }) {
   return <section className="card scroll-mt-24 p-5 sm:p-6" id={`smash-f${num}`} aria-labelledby={`smash-f${num}-heading`}>
     <div className="flex items-start gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ball-soft text-xs font-bold text-ink">{num}</span>
       <div className="min-w-0"><h2 className="text-xl font-extrabold" id={`smash-f${num}-heading`}>{title}</h2><p className="mt-1 text-sm text-mute">{lead}</p></div>
     </div>
     <div className="mt-4">{children}</div>
@@ -227,7 +226,7 @@ export function GroupsLab({ state, update: updateLab, notify, navigate }: Props)
     </Card>
     <Card num="08" title="Suplentes" lead="Simula una baja y prueba el orden de los avisos antes de dar una plaza.">
       <People items={primaryRoster} />
-      <ol className="mt-3 space-y-1">{data.substitutes.map((p, i) => <li key={p.name} className="flex items-center justify-between rounded-lg bg-paper px-3 py-2 text-sm"><span>{i + 1}. {p.name}</span><span className="text-mute">{p.name === primarySub?.name ? 'Respuesta pendiente' : eligibleSubs.includes(p) ? 'En espera' : 'Ya está en el partido'}</span></li>)}</ol>
+      <ul role="list" className="mt-3 space-y-1">{data.substitutes.map((p) => <li key={p.name} className="flex items-center justify-between rounded-lg bg-paper px-3 py-2 text-sm"><span>{p.name}</span><span className="text-mute">{p.name === primarySub?.name ? 'Respuesta pendiente' : eligibleSubs.includes(p) ? 'En espera' : 'Ya está en el partido'}</span></li>)}</ul>
       {!data.substitutes.length && <p className="mt-3 text-sm text-mute">No quedan suplentes en la cola.</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn-ghost min-h-11" disabled={!primary || !isActive(primary) || !primary.players.includes('u1')} onClick={() => { updateLab(p => ({ ...p, bookings: p.bookings.map(b => b.id === 'm1' ? { ...b, players: b.players.filter(x => x !== 'u1') } : b) })); msg('sub', 'Baja simulada: se ha liberado una plaza.') }}>Simular baja</button>
@@ -307,7 +306,7 @@ export function GroupsLab({ state, update: updateLab, notify, navigate }: Props)
           {[pair.a, pair.b].map((team, idx) => <div key={idx} className="min-w-0"><p className="font-semibold text-ball">Pareja {idx + 1}</p>{team.map(p => <p key={p.name} className="break-words text-sm">{p.name} · {labelLevel(p.level)}</p>)}</div>)}
         </div>
         <p className="mt-2 text-sm font-semibold">Diferencia entre las sumas de nivel: {labelLevel(pair.delta)} {pairChoice === 0 ? '· sugerida' : ''}</p>
-        <div className="mt-2 flex flex-wrap gap-2" aria-label="Cruces de parejas">{rankedPairs.map((p, i) => <button key={i} className={`chip min-h-11 ${pairChoice === i ? 'chip-on' : ''}`} aria-pressed={pairChoice === i} onClick={() => setPairChoice(i)}>{i === 0 ? <Check size={14}/> : <Users size={14}/>} Opción {i + 1} · {labelLevel(p.delta)}</button>)}</div>
+        <div className="mt-2 flex flex-wrap gap-2" aria-label="Cruces de parejas">{rankedPairs.map((p, i) => <button key={i} className={`chip min-h-11 ${pairChoice === i ? 'chip-on' : ''}`} aria-pressed={pairChoice === i} onClick={() => setPairChoice(i)}>{i === 0 ? <Check size={14}/> : <Users size={14}/>} {i === 0 ? 'Sugerida' : 'Alternativa'} · {labelLevel(p.delta)}</button>)}</div>
       </div>}
       <p className="mt-3 flex items-center gap-2 text-xs text-mute"><CalendarClock size={14}/> Es una sugerencia. No modifica la reserva, los niveles ni la pista.</p>
     </Card>

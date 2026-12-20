@@ -60,8 +60,8 @@ function shortName(id: string) { return player(id)?.name?.split(' ')[0] ?? 'Juga
 const pair = (r: LabResult) => r.sport === 'padel' ? ['Tú y ' + shortName(r.players[1] ?? ''), r.players.slice(2).map(shortName).join(' y ')] : ['Tú', shortName(r.players[1] ?? '')]
 const pickedPlayers = (sport: Sport) => sport === 'padel' ? [ME, 'u0', 'u4', 'u9'] : [ME, 'u1']
 
-function Heading({ n, title, copy }: { n: string; title: string; copy: string }) {
-  return <div className="mb-3"><p className="label">{n} · Smash estudio</p><h3 className="mt-1 text-xl font-extrabold">{title}</h3><p className="mt-1 text-sm leading-relaxed text-mute">{copy}</p></div>
+function Heading({ title, copy }: { n: string; title: string; copy: string }) {
+  return <div className="mb-3"><h3 className="mt-1 text-xl font-extrabold">{title}</h3><p className="mt-1 text-sm leading-relaxed text-mute">{copy}</p></div>
 }
 
 function fixtures(c: Competition): Fixture[] {

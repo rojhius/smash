@@ -26,7 +26,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function Panel({ number, title, summary, children }: { number: string; title: string; summary: string; children: ReactNode }) {
   return <section id={'smash-' + number} className="card scroll-mt-24 p-4 sm:p-5" aria-labelledby={'title-' + number}>
     <div className="mb-4 flex gap-3">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ball text-sm font-bold text-ink">{number}</span>
       <div><h3 className="text-xl font-bold tracking-tight" id={'title-' + number}>{title}</h3><p className="mt-1 text-sm text-mute">{summary}</p></div>
     </div>
     {children}

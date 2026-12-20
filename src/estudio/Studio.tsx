@@ -18,6 +18,8 @@ const tabs = [
   { id: 'club', label: 'Gestión del club', short: 'Club', icon: Store, view: Club, teaser: 'Un mostrador de prueba, de las llegadas a la ocupación.', points: ['Recepción', 'Mantenimiento', 'Pase QR', 'Bonos de pista', 'Horas valle', 'Informe de ocupación'] },
 ] as const
 
+const featureSlug = (label: string) => label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
 const featureId = (n: number) => n <= 6 ? 'smash-' + String(n).padStart(2, '0')
   : n <= 12 ? 'smash-f' + String(n).padStart(2, '0')
   : n <= 18 ? 'day-feature-' + n
@@ -31,8 +33,11 @@ export function Studio({ route }: { route: string }) {
   const nav = (tab: Tab) => { noticeSet(''); go('/estudio/' + tab) }
   const current = tabs.find(t => t.id === route.split('/')[2]) ?? (new URLSearchParams(location.search).has('smashInv') ? tabs[1] : undefined)
   useEffect(() => {
-    const n = Number(route.split('/')[3])
-    if (!current || !Number.isInteger(n) || n < 1 || n > 30) return
+    if (!current) return
+    const part = route.split('/')[3] ?? ''
+    const index = current.points.findIndex(label => featureSlug(label) === part)
+    const n = index === -1 ? Number(part) : tabs.indexOf(current) * 6 + index + 1
+    if (!Number.isInteger(n) || n < 1 || n > 30) return
     const reveal = () => {
       const row = document.getElementById(featureId(n))
       if (!row) return false
@@ -77,26 +82,26 @@ export function Studio({ route }: { route: string }) {
         <div className="relative overflow-hidden rounded-3xl bg-ink px-5 py-7 text-white sm:px-9 sm:py-10">
           <div className="pointer-events-none absolute -right-28 -top-60 h-[28rem] w-[28rem] rounded-full border-[42px] border-court/35" aria-hidden="true" />
           <div className="relative max-w-2xl">
-            <p className="label !text-ball">Edición de prueba · 30 mejoras</p>
+            <p className="label !text-ball">Pádel y tenis</p>
             <h1 className="mt-2 text-4xl font-extrabold sm:text-6xl">Smash <span className="text-ball">Estudio</span></h1>
-            <p className="mt-3 text-base text-white/75 sm:text-lg">De encontrar pista a jugar la revancha. Prueba los cinco módulos sin alterar la app original.</p>
-            <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" className="btn-ball min-h-11" onClick={() => { noticeSet(''); go('/estudio/partidos/07') }}>Probar «Nos falta uno» <ArrowRight size={17} aria-hidden="true" /></button>
+            <p className="mt-3 text-base text-white/75 sm:text-lg">De encontrar pista a jugar la revancha. Explora las herramientas para jugadores y clubes.</p>
+            <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" className="btn-ball min-h-11" onClick={() => { noticeSet(''); go('/estudio/partidos/nos-falta-uno') }}>Probar «Nos falta uno» <ArrowRight size={17} aria-hidden="true" /></button>
               {currentBooking && currentClub && <button type="button" className="min-h-11 rounded-xl border border-white/30 px-3 text-left text-sm text-white hover:bg-white/10" onClick={() => nav('hoy')}>Próximo partido de prueba<br/><span className="text-xs text-white/70">{currentClub.name} · {fmtDate(currentBooking.date)} · {hhmm(currentBooking.start)}</span></button>}</div>
           </div>
         </div>
         <section className="mt-7" aria-labelledby="estudio-indice">
-          <h2 id="estudio-indice" className="flex items-center gap-2 text-2xl font-extrabold"><BookOpen size={23} className="text-court" aria-hidden="true" /> Las 30 mejoras, una a una</h2>
+          <h2 id="estudio-indice" className="flex items-center gap-2 text-2xl font-extrabold"><BookOpen size={23} className="text-court" aria-hidden="true" /> Explora Smash</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {tabs.map(({ label, id, teaser, points, icon: Icon }, i) => <article key={id} className="card flex flex-col gap-3 p-5">
+            {tabs.map(({ label, id, teaser, points, icon: Icon }) => <article key={id} className="card flex flex-col gap-3 p-5">
               <div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-ball p-2.5"><Icon size={20} aria-hidden="true" /></span><h3 className="text-lg font-bold">{label}</h3></div>
               <p className="text-sm text-mute">{teaser}</p>
-              <ol className="grid gap-1.5" start={i * 6 + 1}>{points.map((p, j) => <li key={p}><a href={'#/estudio/' + id + '/' + String(i * 6 + j + 1).padStart(2, '0')} className="flex min-h-8 items-center gap-2 rounded-lg py-1 text-sm hover:bg-paper hover:text-court"><span className="min-w-6 font-bold tabular-nums text-court">{String(i * 6 + j + 1).padStart(2, '0')}</span>{p}</a></li>)}</ol>
+              <ul role="list" className="grid gap-1.5">{points.map(p => <li key={p}><a href={'#/estudio/' + id + '/' + featureSlug(p)} className="flex min-h-8 items-center gap-2 rounded-lg py-1 text-sm hover:bg-paper hover:text-court"><ArrowRight size={14} className="shrink-0 text-court" aria-hidden="true" />{p}</a></li>)}</ul>
               <button type="button" className="btn-ghost mt-auto min-h-11 justify-between" onClick={() => nav(id)}>Abrir {label.toLowerCase()} <ArrowRight size={16} aria-hidden="true" /></button>
             </article>)}
           </div>
         </section>
       </> : <>
-        <div className="mb-5"><a href="#/estudio" className="mb-2 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-court"><ArrowLeft size={16} aria-hidden="true" /> Ver las 30 mejoras</a><h1 className="text-3xl font-extrabold sm:text-4xl">{current.label}</h1><p className="mt-1 text-mute">{current.teaser}</p></div>
+        <div className="mb-5"><a href="#/estudio" className="mb-2 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-court"><ArrowLeft size={16} aria-hidden="true" /> Ver todas las funciones</a><h1 className="text-3xl font-extrabold sm:text-4xl">{current.label}</h1><p className="mt-1 text-mute">{current.teaser}</p></div>
         <Suspense fallback={<p role="status" className="card px-5 py-6">Abriendo el módulo…</p>}>
           <current.view state={state} update={update} notify={noticeSet} navigate={nav} />
         </Suspense>

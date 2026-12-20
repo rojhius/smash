@@ -9,7 +9,7 @@ const action = 'btn-ghost min-h-11'
 function LabCard({ number, title, subtitle, icon, children }: { number: number; title: string; subtitle: string; icon: ReactNode; children: ReactNode }) {
   return <section id={`mejora-${number}`} className="card min-w-0 overflow-hidden scroll-mt-24">
     <div className="flex items-start gap-3 border-b border-line p-4 sm:p-5"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink text-ball">{icon}</span>
-      <div className="min-w-0"><span className="label">Mejora {number}</span><h2 className="text-xl font-bold">{title}</h2><p className="text-sm text-mute">{subtitle}</p></div></div>
+      <div className="min-w-0"><h2 className="text-xl font-bold">{title}</h2><p className="text-sm text-mute">{subtitle}</p></div></div>
     <div className="space-y-4 p-4 sm:p-5">{children}</div>
   </section>
 }
