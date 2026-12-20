@@ -2,7 +2,7 @@ import { X_ca, X_en, X_es } from './i18n-extra'
 import { useStore } from './store'
 
 const esBase = {
-  sportsTag: 'Pádel y tenis', heroA: 'Tu pista,', heroB: 'en un toque.',
+  sportsTag: 'Pádel y tenis', heroA: 'Tu pista', heroB: 'en un toque',
   footer: 'Proyecto de portafolio. Clubes, jugadores y pagos son de ejemplo.',
   features: [
     ['Disponibilidad en tiempo real', 'Cuadrícula de horarios por pista que se actualiza al instante en todos los dispositivos.'],
@@ -60,7 +60,7 @@ const esBase = {
 type Dict = typeof esBase
 
 const en: Dict = {
-  sportsTag: 'Padel & tennis', heroA: 'Your court,', heroB: 'one tap away.',
+  sportsTag: 'Padel & tennis', heroA: 'Your court,', heroB: 'one tap away',
   footer: 'Portfolio project. Clubs, players and payments are sample data.',
   features: [
     ['Real-time availability', 'Court-by-court schedule that updates instantly on every device.'],
@@ -116,7 +116,7 @@ const en: Dict = {
 
 
 const ca: Dict = {
-  sportsTag: 'Pàdel i tennis', heroA: 'La teva pista,', heroB: 'en un toc.',
+  sportsTag: 'Pàdel i tennis', heroA: 'La teva pista', heroB: 'en un toc',
   footer: 'Projecte de portafolis. Clubs, jugadors i pagaments són d’exemple.',
   features: [
     ['Disponibilitat en temps real', 'Graella d’horaris per pista que s’actualitza a l’instant a tots els dispositius.'],

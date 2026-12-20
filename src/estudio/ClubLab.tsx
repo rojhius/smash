@@ -47,12 +47,15 @@ const isBooking = (b: LabBooking) => !isBlock(b)
 const statusText = (b: LabBooking) =>
   b.status === 'checked-in' ? 'Ha llegado' : b.status === 'cancelled' ? 'Cancelada' : b.status === 'no-show' ? 'No presentado' : isBlock(b) ? 'Bloqueada' : 'Pendiente de llegar'
 
-export function ClubLab({ state, update, notify }: Props) {
+type Section = 'resumen' | 'agenda' | 'recepcion' | 'precios'
+const sectionCards: Record<Section, number[]> = { resumen:[30], agenda:[26], recepcion:[25,27], precios:[28,29] }
+export function ClubLab({ state, update, notify, section, selectedClubId }: Props & {section?: Section; selectedClubId?: string}) {
+  const show = (n:number) => !section || sectionCards[section].includes(n)
   const mine = state.bookings.find(b => b.id === state.selectedId && active(b) && isBooking(b))
-  const [clubId, setClubId] = useState(mine?.clubId ?? CLUBS[0].id)
+  const [clubId, setClubId] = useState(selectedClubId ?? mine?.clubId ?? CLUBS[0].id)
   const club = CLUBS.find(c => c.id === clubId) ?? CLUBS[0]
   const [date, setDate] = useState(mine?.date ?? today())
-  const [courtId, setCourtId] = useState(mine?.courtId ?? club.courts[0].id)
+  const [courtId, setCourtId] = useState(club.id===mine?.clubId ? mine.courtId : club.courts[0].id)
   const [blockStart, setBlockStart] = useState(mine?.start ?? 18 * 60)
   const [duration, setDuration] = useState(60)
   const [maintenancePreview, setMaintenancePreview] = useState(false)
@@ -180,18 +183,18 @@ export function ClubLab({ state, update, notify }: Props) {
 
   return <div className="space-y-5">
     <div className="card flex flex-wrap items-end gap-3 p-4">
-      <label className="min-w-[220px] flex-1 space-y-1"><span className="label">Club de prueba</span><select className={field} value={club.id} onChange={e => {
+      {!selectedClubId && <label className="min-w-[220px] flex-1 space-y-1"><span className="label">Club</span><select className={field} value={club.id} onChange={e => {
         const c = CLUBS.find(c => c.id === e.target.value) ?? CLUBS[0]
         setClubId(c.id); setCourtId(c.courts[0].id); setMaintenancePreview(false); setVisiblePass(''); setReservationId('')
-      }}>{CLUBS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      }}>{CLUBS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
       <label className="min-w-[160px] flex-1 space-y-1"><span className="label">Día de trabajo</span><input type="date" className={field} value={date} onChange={e => {
         if (e.target.value) { setDate(e.target.value); setMaintenancePreview(false); setVisiblePass(''); setReservationId('') }
       }} /></label>
       <button className={action} onClick={() => { setDate(today()); setMaintenancePreview(false); setVisiblePass(''); setReservationId('') }}>Ir a hoy</button>
     </div>
 
-    <div className="grid items-start gap-5 xl:grid-cols-2">
-      <LabCard number={25} title="Recepción de un vistazo" subtitle="Quién viene, qué pista tiene y quién ha llegado." icon={<Building2 size={20} />}>
+    <div className={'grid items-start gap-5 '+(!section || sectionCards[section].length>1 ? 'xl:grid-cols-2':'')}>
+      {show(25) && <LabCard number={25} title="Recepción de un vistazo" subtitle="Quién viene, qué pista tiene y quién ha llegado." icon={<Building2 size={20} />}>
         <div className="grid grid-cols-3 gap-2">
           {[['Con reserva', arriving.length], ['Han llegado', arriving.filter(b => b.status === 'checked-in').length], ['Pistas bloqueadas', new Set(existingBlocks.map(b => b.courtId)).size]].map(([label, n]) =>
             <div key={label} className="rounded-xl bg-paper p-2 text-sm sm:p-3"><strong className="block font-display text-xl">{n}</strong>{label}</div>)}
@@ -205,9 +208,9 @@ export function ClubLab({ state, update, notify }: Props) {
               <button className={action} onClick={() => { update(s => ({ ...s, bookings: s.bookings.map(r => r.id === b.id ? { ...r, status: 'no-show' } : r) })); notify('Ausencia registrada en el informe de prueba.') }}>No se presentó</button></div>}
           </div>)}
         </div> : <p className="text-sm text-mute">No hay reservas de prueba este día. Puedes reservar una pista o cambiar la fecha.</p>}
-      </LabCard>
+      </LabCard>}
 
-      <LabCard number={26} title="Bloqueos por mantenimiento" subtitle="Comprueba los cruces antes de cerrar una pista y recoloca sin borrar nada." icon={<Wrench size={20} />}>
+      {show(26) && <LabCard number={26} title="Bloqueos por mantenimiento" subtitle="Comprueba los cruces antes de cerrar una pista y recoloca sin borrar nada." icon={<Wrench size={20} />}>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="space-y-1"><span className="label">Pista</span><select className={field} value={courtId} onChange={e => { setCourtId(e.target.value); setMaintenancePreview(false) }}>
             {club.courts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
@@ -237,9 +240,9 @@ export function ClubLab({ state, update, notify }: Props) {
             }}>Mover a {alternative.court.name} · {hhmm(alternative.start)}</button> : <p className="text-xs">No hay pista compatible libre en esta fecha.</p>}
           </div> })}
         </div>}
-      </LabCard>
+      </LabCard>}
 
-      <LabCard number={27} title="Invitación con QR" subtitle="Valida una llegada una sola vez. La demostración no pide cámara, móvil ni cuenta." icon={<QrCode size={20} />}>
+      {show(27) && <LabCard number={27} title="Invitación con QR" subtitle="Valida una llegada una sola vez. La demostración no pide cámara, móvil ni cuenta." icon={<QrCode size={20} />}>
         {arriving.length ? <label className="block space-y-1"><span className="label">Reserva que recibe el QR</span>
           <select className={field} value={selectedBooking?.id ?? ''} onChange={e => { setReservationId(e.target.value); setVisiblePass('') }}>
             {arriving.map(b => <option value={b.id} key={b.id}>{hhmm(b.start)} · {courtName(b.courtId)} · {bookingName(b)}</option>)}</select></label>
@@ -255,9 +258,9 @@ export function ClubLab({ state, update, notify }: Props) {
           <button className="btn-primary min-h-11" disabled={!token.trim()} type="submit"><Check size={16} />Validar llegada</button>
         </form>
         <p className="text-xs text-mute">Código de prueba sin datos de contacto. Su uso se guarda solo en este navegador y no autoriza el acceso a un club real.</p>
-      </LabCard>
+      </LabCard>}
 
-      <LabCard number={28} title="Bonos de pista" subtitle="Saldo, caducidad y correcciones sin cobros ni datos personales." icon={<Ticket size={20} />}>
+      {show(28) && <LabCard number={28} title="Bonos de pista" subtitle="Saldo, caducidad y correcciones sin cobros ni datos personales." icon={<Ticket size={20} />}>
         <label className="block space-y-1"><span className="label">Bono</span><select className={field} value={bond?.id ?? ''} onChange={e => setBondSelector(e.target.value)}>
           {extras.bonds.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
         {bond && <div className="rounded-xl bg-ball-soft p-3">
@@ -287,9 +290,9 @@ export function ClubLab({ state, update, notify }: Props) {
             </div><button className="btn-ball min-h-11" type="submit">Guardar bono</button>
           </form>
         </details>
-      </LabCard>
+      </LabCard>}
 
-      <LabCard number={29} title="Horas valle" subtitle="Detecta franjas con huecos y prepara una oferta manual." icon={<CalendarClock size={20} />}>
+      {show(29) && <LabCard number={29} title="Horas valle" subtitle="Detecta franjas con huecos y prepara una oferta manual." icon={<CalendarClock size={20} />}>
         <p className="text-sm text-mute">Ordenado por menor ocupación en {fmtDate(date)}. Los bloqueos no cuentan como pistas disponibles.</p>
         <label className="block max-w-[190px] space-y-1"><span className="label">Descuento del borrador</span>
           <select className={field} value={discount} onChange={e => setDiscount(Number(e.target.value))}>
@@ -306,9 +309,9 @@ export function ClubLab({ state, update, notify }: Props) {
               }}>Preparar oferta</button>}
           </div>
         })}
-      </LabCard>
+      </LabCard>}
 
-      <LabCard number={30} title="Informe de ocupación" subtitle="Separa reservas, cancelaciones y ausencias, pista por pista." icon={<ChartNoAxesColumn size={20} />}>
+      {show(30) && <LabCard number={30} title="Informe de ocupación" subtitle="Separa reservas, cancelaciones y ausencias, pista por pista." icon={<ChartNoAxesColumn size={20} />}>
         <div className="flex flex-wrap items-center gap-2"><button className={`chip ${!week ? 'chip-on' : ''}`} aria-pressed={!week} onClick={() => setWeek(false)}>Día</button>
           <button className={`chip ${week ? 'chip-on' : ''}`} aria-pressed={week} onClick={() => setWeek(true)}>7 días desde la fecha</button>
           <button className={action} onClick={() => downloadReport([
@@ -329,7 +332,7 @@ export function ClubLab({ state, update, notify }: Props) {
               <td className="px-2 py-2">{r.confirmed}</td><td className="px-2 py-2">{r.cancelled}</td><td className="px-2 py-2">{r.absences}</td></tr>)}</tbody>
           </table>
         </div>
-      </LabCard>
+      </LabCard>}
     </div>
   </div>
 }

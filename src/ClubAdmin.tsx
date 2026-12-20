@@ -5,6 +5,7 @@ import { courtName, useT } from './i18n'
 import { isFree, useStore } from './store'
 import { CourtGrid } from './CourtGrid'
 import { Reception } from './Reception'
+import { RoleTools, SectionTabs } from './estudio/RoleTools'
 import { Avatar, DateStrip, FullscreenButton, LangSwitch, Logo, Sheet, euro, go, toast, useDateLabel } from './ui'
 
 const busy = (bookings: Booking[], clubId: string, date: string) => bookings.filter((b) => b.clubId === clubId && b.date === date)
@@ -13,7 +14,8 @@ const occupancy = (bookings: Booking[], courts: number, clubId: string, date: st
 
 export function ClubApp({ route }: { route: string }) {
   const t = useT()
-  const sec = route.split('/').filter(Boolean)[1] ?? 'resumen'
+  const parts = route.split('/').filter(Boolean)
+  const sec = parts[1] ?? 'resumen'
   const [clubId, setClubId] = useState('bandeja')
   const [sim, setSim] = useState(false)
   const simulateOne = useStore((s) => s.simulateOne)
@@ -39,6 +41,16 @@ export function ClubApp({ route }: { route: string }) {
   ]
   const c = getClub(clubId)
 
+  const labels = lang==='ca' ? ['Informe d’ocupació','Manteniment','Arribades i passis QR','Abonaments i hores vall'] : lang==='en' ? ['Occupancy report','Maintenance','Arrivals and QR passes','Bundles and off-peak hours'] : ['Informe de ocupación','Mantenimiento','Llegadas y pases QR','Bonos y horas valle']
+  const sections = {
+    resumen: {base:t.dashboard,name:labels[0],path:'ocupacion'},
+    agenda: {base:t.schedule,name:labels[1],path:'mantenimiento'},
+    recepcion: {base:t.reception,name:labels[2],path:'llegadas'},
+    precios: {base:t.prices,name:labels[3],path:'bonos'},
+  }
+  const key = sec as keyof typeof sections
+  const sub = sections[key]
+  const toolsActive = !!sub && parts[2]===sub.path
   return (
     <div className="min-h-screen md:flex">
       <aside className="sticky top-0 z-30 bg-ink pt-[env(safe-area-inset-top)] text-white md:h-screen md:w-64 md:shrink-0">
@@ -87,10 +99,12 @@ export function ClubApp({ route }: { route: string }) {
             {sim ? <><Pause size={16} />{t.stop}</> : <><Zap size={16} />{t.simulate}</>}
           </button>
         </header>
-        {sec === 'resumen' && <Dashboard clubId={clubId} />}
-        {sec === 'agenda' && <Agenda clubId={clubId} />}
-        {sec === 'precios' && <Prices clubId={clubId} />}
-        {sec === 'recepcion' && <Reception clubId={clubId} />}
+        {sub && <SectionTabs label={sub.base} basePath={'/club/'+sec} baseLabel={sub.base} extraPath={'/club/'+sec+'/'+sub.path} extraLabel={sub.name} active={toolsActive} />}
+        {sub && toolsActive && <><h2 className="mb-5 text-2xl font-extrabold">{sub.name}</h2><RoleTools tab="club" clubId={clubId} clubSection={key} feature={parts[3]} /></>}
+        {sec === 'resumen' && !toolsActive && <Dashboard clubId={clubId} />}
+        {sec === 'agenda' && !toolsActive && <Agenda clubId={clubId} />}
+        {sec === 'precios' && !toolsActive && <Prices clubId={clubId} />}
+        {sec === 'recepcion' && !toolsActive && <Reception clubId={clubId} />}
         <button onClick={() => go('/jugador')} className="btn-ghost mt-8 w-full md:hidden">{t.asPlayer} →</button>
       </main>
     </div>

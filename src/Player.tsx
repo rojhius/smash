@@ -8,6 +8,8 @@ import { CourtGrid } from './CourtGrid'
 import { Scoreboard } from './Scoreboard'
 import { Tournaments } from './Tournaments'
 import { CityMap } from './CityMap'
+import { RoleTools, SectionTabs } from './estudio/RoleTools'
+import type { Tab } from './estudio/model'
 import { Avatar, DateStrip, FullscreenButton, EmptySeat, LangSwitch, LevelPill, Logo, QR, Sheet, euro, go, toast, useDateLabel } from './ui'
 
 const useFilters = create<{ date: string; sport: 'all' | 'padel' | 'tenis'; covered: boolean; set: (p: Partial<{ date: string; sport: 'all' | 'padel' | 'tenis'; covered: boolean }>) => void }>((set) => ({
@@ -40,6 +42,16 @@ export function PlayerApp({ route }: { route: string }) {
     { id: 'perfil', label: t.profile, icon: User },
   ]
   const active = sec === 'club' ? 'explorar' : sec
+  const lang = useStore(s => s.lang)
+  const copy = lang === 'ca' ? {search:'Cerca',plan:'Planifica pista',list:'Partits',group:'Organitza el partit',mine:'Les meves reserves',day:'Dia de partit',profile:'El meu perfil',scores:'Resultats i lligues'} : lang === 'en' ? {search:'Search',plan:'Plan a booking',list:'Matches',group:'Organise a match',mine:'My bookings',day:'Match day',profile:'My profile',scores:'Results and leagues'} : {search:'Buscar pista',plan:'Planificar pista',list:'Partidos',group:'Organizar partido',mine:'Mis reservas',day:'Día de partido',profile:'Mi perfil',scores:'Resultados y ligas'}
+  const sections = {
+    explorar: {base:copy.search,name:copy.plan,path:'planificar',tab:'reservas'},
+    partidos: {base:copy.list,name:copy.group,path:'organizar',tab:'partidos'},
+    reservas: {base:copy.mine,name:copy.day,path:'hoy',tab:'hoy'},
+    perfil: {base:copy.profile,name:copy.scores,path:'resultados',tab:'resultados'},
+  } satisfies Record<string,{base:string;name:string;path:string;tab:Tab}>
+  const sub = sections[sec as keyof typeof sections]
+  const toolsActive = !!sub && parts[2]===sub.path
   return (
     <div className="min-h-screen pb-24 md:pb-10">
       <header className="sticky top-0 z-30 border-b border-line bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur">
@@ -60,11 +72,13 @@ export function PlayerApp({ route }: { route: string }) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pt-5">
-        {sec === 'explorar' && <Explore />}
+        {sub && <SectionTabs label={sub.base} basePath={'/jugador/'+sec} baseLabel={sub.base} extraPath={'/jugador/'+sec+'/'+sub.path} extraLabel={sub.name} active={toolsActive} />}
+        {sub && toolsActive && <><h1 className="mb-5 text-3xl font-extrabold sm:text-4xl">{sub.name}</h1><RoleTools tab={sub.tab} feature={parts[3]} /></>}
+        {sec === 'explorar' && !toolsActive && <Explore />}
         {sec === 'club' && parts[2] && <ClubPage id={parts[2]} />}
-        {sec === 'partidos' && <Matches />}
-        {sec === 'reservas' && <MyBookings />}
-        {sec === 'perfil' && <Profile />}
+        {sec === 'partidos' && !toolsActive && <Matches />}
+        {sec === 'reservas' && !toolsActive && <MyBookings />}
+        {sec === 'perfil' && !toolsActive && <Profile />}
         {sec === 'torneos' && <Tournaments />}
         {sec === 'marcador' && <Scoreboard id={parts[2] ?? 'rapido'} />}
       </main>

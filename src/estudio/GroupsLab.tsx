@@ -50,7 +50,7 @@ function protocolLink(key: string, value: string) {
   u.searchParams.delete('smashInv')
   u.searchParams.delete('smashBallot')
   u.searchParams.set(key, value)
-  u.hash = '/estudio/partidos'
+  u.hash = '/jugador/partidos/organizar'
   return u.href
 }
 function responseCode(invite: Invite, id: string) { return `SMASH-${invite.ref}-${id}` }
