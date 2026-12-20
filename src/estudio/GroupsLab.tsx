@@ -131,12 +131,14 @@ export function GroupsLab({ state, update: updateLab, notify, navigate }: Props)
   const inFuture = (b: LabBooking) => b.date > today() || b.date === today() && b.start > nowMinutes()
   const opened = state.bookings.filter(b => b.open && isActive(b) && !b.block && inFuture(b))
   const tennisClub = CLUBS.find(c => c.id === 'sarria')!
-  const tennisCourt = tennisClub.courts.find(c => c.sport === 'tenis')!
-  const tennisDate = addDays(today(), 2)
-  const tennisHour = [1080, 1050, 1110, 1020, 1140, 600, 660].find(t => available(state.bookings, tennisClub.id, tennisCourt.id, tennisDate, t, 60))
-  const trialTennis: LabBooking | undefined = tennisHour == null || state.bookings.some(b => b.id === 'studio-open-tennis') ? undefined : {
-    id: 'studio-open-tennis', clubId: tennisClub.id, courtId: tennisCourt.id, date: tennisDate, start: tennisHour, duration: 60,
-    price: priceFor(tennisClub, tennisDate, tennisHour, 60), players: ['u7'], createdAt: 0, open: { min: 2, max: 5 }, status: 'confirmed',
+  const tennisWindow = [2, 3, 4, 5, 6, 7].flatMap(offset => {
+    const date=addDays(today(), offset)
+    return tennisClub.courts.filter(c => c.sport === 'tenis').map(court => ({ date, court }))
+  }).find(({date, court}) => Array.from({length: 29}, (_, i) => 480 + i * 30).some(t => available(state.bookings, tennisClub.id, court.id, date, t, 60)))
+  const tennisHour = tennisWindow && [1080, 1050, 1110, 1020, 1140, ...Array.from({length: 29}, (_, i) => 480 + i * 30)].find(t => available(state.bookings, tennisClub.id, tennisWindow.court.id, tennisWindow.date, t, 60))
+  const trialTennis: LabBooking | undefined = !tennisWindow || tennisHour == null || state.bookings.some(b => b.id === 'studio-open-tennis') ? undefined : {
+    id: 'studio-open-tennis', clubId: tennisClub.id, courtId: tennisWindow.court.id, date: tennisWindow.date, start: tennisHour, duration: 60,
+    price: priceFor(tennisClub, tennisWindow.date, tennisHour, 60), players: ['u7'], createdAt: 0, open: { min: 2, max: 5 }, status: 'confirmed',
   }
   const matchPool = [...opened.map(b => byBooking(b)), ...(trialTennis ? [byBooking(trialTennis)] : [])]
   const active = matchPool.find(m => m.id === selectedMatch) || primaryMatch
@@ -285,7 +287,7 @@ export function GroupsLab({ state, update: updateLab, notify, navigate }: Props)
     </Card>
     <Card num="11" title="Tu grupo habitual" lead="Guarda tu gente habitual y prepara otro partido con el mismo grupo.">
       <ul className="space-y-2">{data.groups.map(g => <li key={g.id} className="rounded-xl border border-line p-3"><strong className="text-sm">{g.name}</strong><div className="my-2"><People items={g.people} /></div><div className="flex flex-wrap gap-2">
-        <button className="btn-ball" onClick={() => { setRebuiltGroup(g); setPairingGroup(g.id); setPairChoice(0); updateLab(p => ({ ...p, rematch: { sport: 'padel', clubId: primary?.clubId || 'bandeja', players: g.people.map(q => q.id) } })); notify('Borrador preparado con el mismo grupo, sin reservar pista.'); navigate('reservas') }}><CalendarPlus size={16}/>Repetir grupo</button>
+        <button className="btn-ball" onClick={() => { setRebuiltGroup(g); setPairingGroup(g.id); setPairChoice(0); updateLab(p => ({ ...p, rematch: { sport: 'padel', clubId: primary?.clubId || 'bandeja', players: g.people.map(q => q.id) } })); navigate('reservas'); notify('Borrador preparado con el mismo grupo, sin reservar pista.') }}><CalendarPlus size={16}/>Repetir grupo</button>
         <button className="btn-ghost" onClick={() => editGroup(g)}>Editar</button>
         <button className="btn-ghost" onClick={() => { update({ groups: data.groups.filter(x => x.id !== g.id) }); if (pairingGroup === g.id) setPairingGroup(''); if (editing === g.id) editGroup(); if (rebuiltGroup?.id === g.id) setRebuiltGroup(null); msg('group', 'Grupo eliminado de este navegador.') }}>Quitar</button>
       </div></li>)}</ul>
