@@ -1,5 +1,6 @@
 import { createContext, lazy, Suspense, useContext, useEffect, type ReactNode } from 'react'
 import { go, toast } from '../ui'
+import { ME } from '../data'
 import { createLabState, useLocal, type LabState, type Tab } from './model'
 
 const Booking = lazy(() => import('./BookingLab').then(m => ({ default: m.BookingLab })))
@@ -42,7 +43,7 @@ export function oldStudioRoute(route: string, search: string) {
 }
 
 const Context = createContext<ReturnType<typeof useStateForTools> | null>(null)
-function useStateForTools() { return useLocal<LabState>('shared', createLabState) }
+function useStateForTools() { return useLocal<LabState>(location.hash.startsWith('#/jugador')&&ME!=='me'?'shared-'+ME:'shared', createLabState) }
 export function RoleToolsProvider({children}: {children: ReactNode}) {
   return <Context.Provider value={useStateForTools()}>{children}</Context.Provider>
 }

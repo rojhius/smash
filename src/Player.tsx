@@ -30,7 +30,7 @@ function freeStarts(bookings: Booking[], c: Club, date: string, sport: string, c
 }
 
 // ================== estructura ==================
-export function PlayerApp({ route }: { route: string }) {
+export function PlayerApp({ route,onLogout }: { route: string;onLogout:()=>void }) {
   const t = useT()
   const parts = route.split('/').filter(Boolean) // ['jugador', ...]
   const sec = parts[1] ?? 'explorar'
@@ -66,6 +66,7 @@ export function PlayerApp({ route }: { route: string }) {
           <div className="ml-auto flex items-center gap-2">
             <LangSwitch />
             <FullscreenButton />
+            <button className="btn-ghost !px-2 !text-xs" onClick={onLogout}>{lang==='en'?'Sign out':lang==='ca'?'Tancar sessió':'Cerrar sesión'}</button>
             <button onClick={() => go('/club')} className="btn-ghost hidden !py-1.5 sm:inline-flex">{t.asClub}</button>
           </div>
         </div>
@@ -533,13 +534,14 @@ function MyBookings() {
 function Profile() {
   const t = useT()
   const lang = useStore((s) => s.lang)
-  const results = useStore((s) => s.results)
+  const allResults = useStore((s) => s.results)
+  const results=allResults.filter(r=>(r.owner||'me')===ME)
   const label = useDateLabel()
   const me = useMe()
   const played = me.wins + me.losses
   const [shown, setShown] = useState(0)
   useEffect(() => { const id = requestAnimationFrame(() => setShown(me.level)); return () => cancelAnimationFrame(id) }, [me.level])
-  const everyone = PLAYERS.map((p) => (p.id === ME ? me : p)).sort((a, b) => b.level - a.level || b.wins - a.wins)
+  const everyone = (PLAYERS.some(p=>p.id===ME)?PLAYERS.map(p=>p.id===ME?me:p):[...PLAYERS,me]).sort((a, b) => b.level - a.level || b.wins - a.wins)
   const ranking = everyone.slice(0, 10)
   const myRank = everyone.findIndex((p) => p.id === ME) + 1
   const streak = (() => { let n = 0; for (const r of results) { if (r.won) n++; else break } return n })()
@@ -569,7 +571,7 @@ function Profile() {
           </div>
           <div className="grid grid-cols-3 divide-x divide-line">
             <Stat icon={<Trophy size={16} />} value={String(played)} label={t.played} />
-            <Stat icon={<Star size={16} />} value={`${Math.round((me.wins / played) * 100)}%`} label={t.winRate} />
+            <Stat icon={<Star size={16} />} value={`${played?Math.round((me.wins / played) * 100):0}%`} label={t.winRate} />
             <Stat icon={<Flame size={16} />} value={String(streak)} label={t.streak} />
           </div>
         </section>

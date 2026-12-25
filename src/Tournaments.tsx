@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CalendarDays, Check, MapPin, RotateCcw, Trophy, Zap } from 'lucide-react'
-import { FRIENDS, ME, bracket, club as getClub, hhmm, player, type Tournament } from './data'
+import { FRIENDS, ME, PLAYERS, bracket, club as getClub, hhmm, player, type Tournament } from './data'
 import { useT } from './i18n'
 import { useStore } from './store'
 import { Avatar, LevelPill, Sheet, euro, toast, useDateLabel } from './ui'
@@ -56,9 +56,12 @@ function OpenTournament({ tr }: { tr: Tournament }) {
   const mine = tr.pairs.some((p) => p.includes(ME))
   const full = tr.pairs.length >= tr.spots
   const taken = new Set(tr.pairs.flat())
+  const available=[...new Set([...FRIENDS,...PLAYERS.map(p=>p.id)])].filter(id=>id!==ME&&!taken.has(id))
   const pay = () => {
+    if(!available.includes(partner))return
+    const entrant=ME
     setStep('paying')
-    setTimeout(() => { register(tr.id, partner); setStep('done') }, 1100)
+    setTimeout(() => { if(ME!==entrant)return;register(tr.id, partner);const confirmed=useStore.getState().tournaments.find(t=>t.id===tr.id)?.pairs.some(p=>p.includes(entrant)&&p.includes(partner));setStep(confirmed?'done':'pick') }, 1100)
   }
   return (
     <section className="card overflow-hidden">
@@ -67,7 +70,7 @@ function OpenTournament({ tr }: { tr: Tournament }) {
         <div className="mb-2 flex items-baseline justify-between">
           <p className="font-semibold">{tr.pairs.length}/{tr.spots} {t.pairsReg}</p>
           {mine ? <span className="flex items-center gap-1 text-sm font-semibold text-[#16A34A]"><Check size={16} />{t.registered}</span>
-            : <button className="btn-primary !py-2" disabled={full} onClick={() => { setStep('pick'); setOpen(true) }}>{full ? t.full : t.register}</button>}
+            : <button className="btn-primary !py-2" disabled={full||available.length===0} onClick={() => { setPartner(available[0]);setStep('pick');setOpen(true) }}>{full ? t.full : t.register}</button>}
         </div>
         <div className="mb-4 h-2 overflow-hidden rounded-full bg-paper"><div className="h-full rounded-full bg-court transition-[width] duration-700" style={{ width: `${(tr.pairs.length / tr.spots) * 100}%` }} /></div>
         <p className="label mb-2">{t.registeredList}</p>
@@ -97,7 +100,7 @@ function OpenTournament({ tr }: { tr: Tournament }) {
         ) : (
           <>
             <div className="mb-5 grid grid-cols-3 gap-3">
-              {FRIENDS.map((f) => {
+              {available.map((f) => {
                 const busy = taken.has(f)
                 const on = partner === f
                 return (
@@ -114,7 +117,7 @@ function OpenTournament({ tr }: { tr: Tournament }) {
               <div><p className="text-sm text-mute">{t.youAndPartner}</p><p className="font-semibold">{pairName([ME, partner])}</p></div>
               <p className="font-display text-2xl font-extrabold">{euro(tr.price, lang)}</p>
             </div>
-            <button className="btn-ball w-full !py-3.5 text-base" disabled={step === 'paying' || taken.has(partner)} onClick={pay}>
+            <button className="btn-ball w-full !py-3.5 text-base" disabled={step === 'paying' || !available.includes(partner)} onClick={pay}>
               {step === 'paying' ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-ink border-t-transparent" />{t.processing}</> : <>{t.confirmPay} {euro(tr.price, lang)}</>}
             </button>
             <p className="mt-2 text-center text-xs text-mute">{t.demoPay}</p>

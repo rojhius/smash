@@ -3,6 +3,9 @@ import { ArrowRight, BarChart3, CalendarClock, QrCode, Store, UserRound, Users }
 import { useT } from './i18n'
 import { useStore } from './store'
 import { PlayerApp } from './Player'
+import { PlayerAccess } from './PlayerAccess'
+import { readPlayerSession,setPlayerSession,type LocalPlayer } from './playerAccounts'
+import { setActivePlayer } from './data'
 import { ClubApp } from './ClubAdmin'
 import { ClubAccess, clubRouteAllowed, readClubRole, saveClubRole, type ClubRole } from './ClubAccess'
 import logoUrl from './assets/logo.jpg'
@@ -17,6 +20,9 @@ export default function App() {
   const path = oldStudioRoute(route, window.location.search) ?? route
   useEffect(() => { if (path !== route) window.location.replace('#'+path) },[route,path])
   const [splash, setSplash] = useState(() => !window.location.hash || window.location.hash === '#/')
+  const [playerAccount,setPlayerAccount]=useState<LocalPlayer|null>(()=>{const a=readPlayerSession();setActivePlayer(a?.id||null);return a})
+  const playerLogin=(a:LocalPlayer)=>{setPlayerSession(a.id);setActivePlayer(a.id);setPlayerAccount(a)}
+  const playerLogout=()=>{setPlayerSession(null);setActivePlayer(null);setPlayerAccount(null)}
   const [clubRole,setClubRole]=useState<ClubRole | null>(readClubRole)
   const clubRoute=path.startsWith('/club')
   const clubPath=clubRole==='reception'&&!clubRouteAllowed(clubRole,path)?'/club/recepcion':path
@@ -27,7 +33,7 @@ export default function App() {
   useAutoFullscreen()
   return (
     <>
-      <RoleToolsProvider>{path.startsWith('/jugador') ? <PlayerApp route={path} /> : clubRoute ? (clubRole ? <ClubApp route={clubPath} role={clubRole} onLogout={logout} /> : <ClubAccess path={path} onLogin={login} />) : <Landing />}</RoleToolsProvider>
+      <RoleToolsProvider key={path.startsWith('/jugador')?playerAccount?.id||'guest':'club'}>{path.startsWith('/jugador') ? (playerAccount?<PlayerApp route={path} onLogout={playerLogout}/>:<PlayerAccess onLogin={playerLogin}/>) : clubRoute ? (clubRole ? <ClubApp route={clubPath} role={clubRole} onLogout={logout} /> : <ClubAccess path={path} onLogin={login} />) : <Landing />}</RoleToolsProvider>
       <Toasts />
       {splash && <Splash onDone={() => setSplash(false)} />}
     </>

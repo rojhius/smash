@@ -1,3 +1,4 @@
+import { getPlayerAccount } from './playerAccounts'
 export type Sport = 'padel' | 'tenis'
 
 export interface Court { id: string; name: string; sport: Sport; indoor: boolean }
@@ -44,7 +45,7 @@ export interface Booking {
   mine?: boolean
 }
 
-export interface Result { id: string; date: string; clubId: string; partner: string; rivals: string[]; score: string; won: boolean }
+export interface Result { owner?:string; id: string; date: string; clubId: string; partner: string; rivals: string[]; score: string; won: boolean }
 
 export const OPEN_HOUR = 8
 export const CLOSE_HOUR = 23
@@ -88,7 +89,8 @@ export const CLUBS: Club[] = [
   },
 ]
 
-export const ME = 'me'
+export let ME = 'me'
+export const setActivePlayer = (id:string|null) => { ME=id||'me' }
 
 const NAMES = [
   'Lucía Romero', 'Pau Ortega', 'Marta Puig', 'Javier Navarro', 'Carmen Ruiz', 'Jordi Serra', 'Elena Castro', 'Hugo Molina',
@@ -106,7 +108,7 @@ export const PLAYERS: Player[] = [
 ]
 export const FRIENDS = ['u0', 'u1', 'u3', 'u5', 'u8', 'u11']
 
-export const player = (id: string) => PLAYERS.find((p) => p.id === id)!
+export const player = (id: string):Player => {const predefined=PLAYERS.find(p=>p.id===id);if(predefined)return predefined; const a=getPlayerAccount(id);return {id,name:a?.name||'Jugador',level:a?.level??3,color:'#0E1726',wins:0,losses:0}}
 export const club = (id: string) => CLUBS.find((c) => c.id === id)!
 export const initials = (name: string) => name.split(' ').map((w) => w[0]).slice(0, 2).join('')
 
@@ -132,7 +134,7 @@ export function seed(): Seed {
   const r = rng(20261211)
   const bookings: Booking[] = []
   const base = today()
-  const others = PLAYERS.filter((p) => p.id !== ME).map((p) => p.id)
+  const others = PLAYERS.filter((p) => p.id !== 'me').map((p) => p.id)
   const pick = (n: number) => { const a = [...others].sort(() => r() - 0.5); return a.slice(0, n) }
   let n = 0
   for (let d = -1; d < 8; d++) {
@@ -162,8 +164,8 @@ export function seed(): Seed {
   }
   // un par de reservas propias para que "Mis reservas" no esté vacío
   const mine: Booking[] = [
-    { id: 'm1', clubId: 'bandeja', courtId: 'p2', date: addDays(base, 1), start: 19 * 60 + 30, duration: 90, players: [ME, 'u0', 'u1', 'u3'], price: 48, createdAt: Date.now(), mine: true },
-    { id: 'm2', clubId: 'poblenou', courtId: 'p4', date: addDays(base, 3), start: 20 * 60, duration: 90, players: [ME, 'u5'], open: { min: 3.5, max: 4.5 }, price: 45, createdAt: Date.now(), mine: true },
+    { id: 'm1', clubId: 'bandeja', courtId: 'p2', date: addDays(base, 1), start: 19 * 60 + 30, duration: 90, players: ['me', 'u0', 'u1', 'u3'], price: 48, createdAt: Date.now(), mine: true },
+    { id: 'm2', clubId: 'poblenou', courtId: 'p4', date: addDays(base, 3), start: 20 * 60, duration: 90, players: ['me', 'u5'], open: { min: 3.5, max: 4.5 }, price: 45, createdAt: Date.now(), mine: true },
   ]
   const clash = (b: Booking, m: Booking) => b.clubId === m.clubId && b.courtId === m.courtId && b.date === m.date && b.start < m.start + m.duration && m.start < b.start + b.duration
   const clean = bookings.filter((b) => !mine.some((m) => clash(b, m)))

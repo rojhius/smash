@@ -14,6 +14,7 @@ interface State {
   results: Result[]
   tournaments: Tournament[]
   me: { level: number; wins: number; losses: number }
+  playerStats?: Record<string,{level:number;wins:number;losses:number}>
   prices: Record<string, { off: number; peak: number }>
   setLang: (l: 'es' | 'ca' | 'en') => void
   book: (b: Omit<Booking, 'id' | 'createdAt' | 'price'>) => Booking | null
@@ -32,7 +33,7 @@ interface State {
 
 const fresh = () => {
   const d = seed()
-  const me = player(ME)
+  const me = player('me')
   return {
     seededOn: today(), ...d,
     me: { level: me.level, wins: me.wins, losses: me.losses },
@@ -101,14 +102,10 @@ export const useStore = create<State>()(
       saveResult: (r) => {
         const s = get()
         const delta = r.won ? 0.06 : -0.04
-        const level = Math.min(7, Math.max(1, Math.round((s.me.level + delta) * 100) / 100))
-        set({
-          results: [{ ...r, id: uid() }, ...s.results],
-          me: { level, wins: s.me.wins + (r.won ? 1 : 0), losses: s.me.losses + (r.won ? 0 : 1) },
-        })
+        const current=ME==='me'?s.me:s.playerStats?.[ME]||player(ME);const level = Math.min(7, Math.max(1, Math.round((current.level + delta) * 100) / 100));const stats={level,wins:current.wins+(r.won?1:0),losses:current.losses+(r.won?0:1)};set({results:[{...r,id:uid(),owner:ME},...s.results],...(ME==='me'?{me:stats}:{playerStats:{...s.playerStats,[ME]:stats}})})
         return delta
       },
-      registerPair: (tid, partner) => set((s) => ({ tournaments: s.tournaments.map((t) => (t.id === tid && t.pairs.length < t.spots && !t.pairs.some((p) => p.includes(ME)) ? { ...t, pairs: [...t.pairs, [ME, partner]] } : t)) })),
+      registerPair: (tid, partner) => set((s) => ({ tournaments: s.tournaments.map((t) => (t.id === tid && t.status==='open' && partner!==ME && t.pairs.length < t.spots && !t.pairs.some((p) => p.includes(ME)||p.includes(partner)) ? { ...t, pairs: [...t.pairs, [ME, partner]] } : t)) })),
       setWinner: (tid, key, winner) => set((s) => ({ tournaments: s.tournaments.map((t) => (t.id === tid ? { ...t, results: { ...t.results, [key]: { winner, score: randomScore() } } } : t)) })),
       simulateRound: (tid) => set((s) => ({
         tournaments: s.tournaments.map((t) => {
@@ -128,7 +125,7 @@ export const useStore = create<State>()(
       storage: safeStorage,
       version: 3,
       onRehydrateStorage: () => (state) => {
-        if (state && state.seededOn !== today()) setTimeout(() => useStore.getState().reset(), 0)
+        if (state && state.seededOn !== today()) {const fixed=fresh();const owned=state.bookings.filter(b=>b.players.some(id=>id.startsWith('acct-')));const kept=fixed.bookings.filter(b=>!owned.some(x=>x.clubId===b.clubId&&x.courtId===b.courtId&&x.date===b.date&&overlaps(x,b)));const registered=state.tournaments.filter(t=>t.pairs.some(pair=>pair.some(id=>id.startsWith('acct-'))));setTimeout(()=>useStore.setState({...fixed,bookings:[...kept,...owned],results:[...state.results.filter(r=>r.owner&&r.owner!=='me'),...fixed.results],tournaments:[...fixed.tournaments.filter(t=>!registered.some(x=>x.id===t.id)),...registered],playerStats:state.playerStats}),0)}
       },
     },
   ),
@@ -142,6 +139,6 @@ if (typeof window !== 'undefined') {
 }
 
 export const useMe = () => {
-  const me = useStore((s) => s.me)
+  const me = useStore((s) => ME==='me'?s.me:s.playerStats?.[ME])
   return { ...player(ME), ...me }
 }
