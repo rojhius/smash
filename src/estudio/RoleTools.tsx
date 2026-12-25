@@ -65,7 +65,7 @@ export function FocusTools({ number }: { number?: string }) {
   },[number])
   return null
 }
-export type ClubToolsSection = 'resumen' | 'agenda' | 'recepcion' | 'precios'
+export type ClubToolsSection = 'resumen' | 'agenda' | 'recepcion' | 'precios' | 'bonos'
 export function RoleTools({tab, clubSection, clubId, feature}: {tab: Tab; clubSection?: ClubToolsSection; clubId?: string; feature?: string}) {
   const values = useContext(Context)
   if (!values) throw new Error('Smash: contexto de herramientas no disponible')

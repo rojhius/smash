@@ -5,6 +5,7 @@ import { courtName, useT } from './i18n'
 import { isFree, useStore } from './store'
 import { CourtGrid } from './CourtGrid'
 import { Reception } from './Reception'
+import type { ClubRole } from './ClubAccess'
 import { RoleTools, SectionTabs } from './estudio/RoleTools'
 import { Avatar, DateStrip, FullscreenButton, LangSwitch, Logo, Sheet, euro, go, toast, useDateLabel } from './ui'
 
@@ -12,10 +13,11 @@ const busy = (bookings: Booking[], clubId: string, date: string) => bookings.fil
 const occupancy = (bookings: Booking[], courts: number, clubId: string, date: string) =>
   busy(bookings, clubId, date).reduce((a, b) => a + b.duration, 0) / (courts * (CLOSE_HOUR - OPEN_HOUR) * 60)
 
-export function ClubApp({ route }: { route: string }) {
+export function ClubApp({ route, role, onLogout }: { route: string; role:ClubRole; onLogout:()=>void }) {
   const t = useT()
   const parts = route.split('/').filter(Boolean)
   const sec = parts[1] ?? 'resumen'
+  const admin=role==='admin'
   const [clubId, setClubId] = useState('bandeja')
   const [sim, setSim] = useState(false)
   const simulateOne = useStore((s) => s.simulateOne)
@@ -38,7 +40,8 @@ export function ClubApp({ route }: { route: string }) {
     { id: 'agenda', label: t.schedule, icon: CalendarDays },
     { id: 'recepcion', label: t.reception, icon: ScanLine },
     { id: 'precios', label: t.prices, icon: Tag },
-  ]
+    ...(admin ? [{id:'automatizaciones',label:lang==='en'?'Automations':lang==='ca'?'Automatitzacions':'Automatizaciones',icon:Zap}] : [{id:'bonos',label:lang==='en'?'Passes':lang==='ca'?'Abonaments':'Bonos',icon:Tag}]),
+  ].filter(x=>admin||['agenda','recepcion','bonos'].includes(x.id))
   const c = getClub(clubId)
 
   const labels = lang==='ca' ? ['Informe d’ocupació','Manteniment','Arribades i passis QR','Abonaments i hores vall'] : lang==='en' ? ['Occupancy report','Maintenance','Arrivals and QR passes','Bundles and off-peak hours'] : ['Informe de ocupación','Mantenimiento','Llegadas y pases QR','Bonos y horas valle']
@@ -74,7 +77,7 @@ export function ClubApp({ route }: { route: string }) {
           <div className="mt-auto hidden flex-col gap-3 md:flex">
             <div className="flex items-center gap-2"><LangSwitch dark /><FullscreenButton dark /></div>
             <button onClick={() => go('/jugador')} className="rounded-xl border border-white/15 px-3 py-2 text-left text-sm font-semibold text-white/80 hover:text-white">{t.asPlayer} →</button>
-            <button onClick={() => { reset(); toast(t.resetDemo, 'info') }} className="flex items-center gap-2 px-1 text-xs font-medium text-white/50 hover:text-white"><RotateCcw size={13} />{t.resetDemo}</button>
+            {admin&&<button onClick={() => { reset(); toast(t.resetDemo, 'info') }} className="flex items-center gap-2 px-1 text-xs font-medium text-white/50 hover:text-white"><RotateCcw size={13} />{t.resetDemo}</button>}
           </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:hidden">
@@ -95,16 +98,18 @@ export function ClubApp({ route }: { route: string }) {
             </p>
             <h1 className="text-3xl font-extrabold">{c.name}</h1>
           </div>
-          <button onClick={() => setSim((s) => !s)} className={sim ? 'btn-primary' : 'btn-ball'}>
+          <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-mute">{admin?(lang==='en'?'Administration':lang==='ca'?'Administració':'Administración'):(lang==='en'?'Reception':lang==='ca'?'Recepció':'Recepción')}</span><button className="btn-ghost" onClick={onLogout}>{lang==='en'?'Sign out':lang==='ca'?'Tancar sessió':'Cerrar sesión'}</button>{admin&&<button onClick={() => setSim((s) => !s)} className={sim ? 'btn-primary' : 'btn-ball'}>
             {sim ? <><Pause size={16} />{t.stop}</> : <><Zap size={16} />{t.simulate}</>}
-          </button>
+          </button>}</div>
         </header>
-        {sub && <SectionTabs label={sub.base} basePath={'/club/'+sec} baseLabel={sub.base} extraPath={'/club/'+sec+'/'+sub.path} extraLabel={sub.name} active={toolsActive} />}
-        {sub && toolsActive && <><h2 className="mb-5 text-2xl font-extrabold">{sub.name}</h2><RoleTools tab="club" clubId={clubId} clubSection={key} feature={parts[3]} /></>}
-        {sec === 'resumen' && !toolsActive && <Dashboard clubId={clubId} />}
-        {sec === 'agenda' && !toolsActive && <Agenda clubId={clubId} />}
-        {sec === 'precios' && !toolsActive && <Prices clubId={clubId} />}
+        {sub && (admin||sec==='recepcion') && <SectionTabs label={sub.base} basePath={'/club/'+sec} baseLabel={sub.base} extraPath={'/club/'+sec+'/'+sub.path} extraLabel={sub.name} active={toolsActive} />}
+        {sub && toolsActive && (admin||sec==='recepcion') && <><h2 className="mb-5 text-2xl font-extrabold">{sub.name}</h2><RoleTools tab="club" clubId={clubId} clubSection={key} feature={parts[3]} /></>}
+        {admin && sec === 'resumen' && !toolsActive && <Dashboard clubId={clubId} />}
+        {sec === 'agenda' && !toolsActive && <Agenda clubId={clubId} canManage={admin} />}
+        {admin && sec === 'precios' && !toolsActive && <Prices clubId={clubId} />}
         {sec === 'recepcion' && !toolsActive && <Reception clubId={clubId} />}
+        {sec==='bonos' && <RoleTools tab="club" clubId={clubId} clubSection="bonos" />}
+        {admin&&sec==='automatizaciones'&&<ClubAutomations lang={lang}/>}
         <button onClick={() => go('/jugador')} className="btn-ghost mt-8 w-full md:hidden">{t.asPlayer} →</button>
       </main>
     </div>
@@ -270,7 +275,7 @@ function Kpi({ icon, label, value, delta, bar }: { icon: React.ReactNode; label:
 }
 
 // ================== agenda ==================
-function Agenda({ clubId }: { clubId: string }) {
+function Agenda({ clubId,canManage }: { clubId: string;canManage:boolean }) {
   const t = useT()
   const lang = useStore((s) => s.lang)
   const block = useStore((s) => s.block)
@@ -287,10 +292,10 @@ function Agenda({ clubId }: { clubId: string }) {
   return (
     <div>
       <div className="mb-3"><DateStrip value={date} onChange={setDate} days={14} /></div>
-      <p className="mb-3 text-sm text-mute">{t.clubHint}</p>
-      <CourtGrid club={c} date={date} mode="admin" onSlot={(court, start) => { setSlot({ court, start }); setDur(60) }} onBooking={setDetail} />
+      <p className="mb-3 text-sm text-mute">{canManage?t.clubHint:(lang==='en'?'Consult reservations and available courts. Court blocks are managed by administration.':lang==='ca'?'Consulta les reserves i les pistes disponibles. Administració gestiona els bloquejos.':'Consulta reservas y pistas disponibles. Administración gestiona los bloqueos.')}</p>
+      <CourtGrid club={c} date={date} mode="admin" onSlot={(court, start) => { if(canManage){setSlot({ court, start }); setDur(60)} }} onBooking={setDetail} />
 
-      <Sheet open={!!slot} onClose={() => setSlot(null)} title={t.blockCourt}>
+      <Sheet open={canManage&&!!slot} onClose={() => setSlot(null)} title={t.blockCourt}>
         {slot && <>
           <p className="mb-4 text-sm text-mute">{courtName(slot.court.name, lang)} · {label(date, true)} · {hhmm(slot.start)}. {t.blockSub}.</p>
           <p className="label mb-2">{t.blockAs}</p>
@@ -324,9 +329,9 @@ function Agenda({ clubId }: { clubId: string }) {
               <li key={p} className="flex items-center gap-3"><Avatar id={p} size={32} /><span className="flex-1 text-sm font-semibold">{player(p).name}</span><span className="text-xs text-mute">{t.level} {player(p).level.toFixed(1)}</span></li>
             ))}
           </ul>}
-          <button className="btn-ghost w-full !text-clay" onClick={() => { cancel(detail.id); setDetail(null); toast(detail.block ? t.unblock : t.cancelled, 'info') }}>
+          {(canManage||!detail.block)&&<button className="btn-ghost w-full !text-clay" onClick={() => { cancel(detail.id); setDetail(null); toast(detail.block ? t.unblock : t.cancelled, 'info') }}>
             {detail.block ? t.unblock : t.cancel}
-          </button>
+          </button>}
         </>}
       </Sheet>
     </div>
@@ -365,3 +370,5 @@ function Prices({ clubId }: { clubId: string }) {
   )
 }
 
+
+function ClubAutomations({lang}:{lang:'es'|'ca'|'en'}) { const links=lang==='en'?[['Family planner','Tournament and schedule coordination','planificador-familiar/'],['Agents office','Operational reviews','oficina-virtual/#automatizaciones'],['CRM','Local commercial activity','oficina-virtual/crm/'],['Repartus','Team food orders','repartus/'],['Benito y Cía.','Facility maintenance','benito-y-cia/']]:lang==='ca'?[['Planificador familiar','Coordinació de tornejos i horaris','planificador-familiar/'],['Oficina d’agents','Revisions operatives','oficina-virtual/#automatizaciones'],['CRM','Activitat comercial local','oficina-virtual/crm/'],['Repartus','Comandes de menjar de l’equip','repartus/'],['Benito y Cía.','Manteniment d’instal·lacions','benito-y-cia/']]:[['Planificador familiar','Coordinación de torneos y horarios','planificador-familiar/'],['Oficina de Agentes','Revisiones operativas','oficina-virtual/#automatizaciones'],['CRM','Actividad comercial local','oficina-virtual/crm/'],['Repartus','Pedidos de comida del equipo','repartus/'],['Benito y Cía.','Mantenimiento de instalaciones','benito-y-cia/']];const root=location.pathname.startsWith('/smash/')?'../':'https://jordiespel.com/';return <section><h2 className="mb-2 text-2xl font-extrabold">{lang==='en'?'Automations':lang==='ca'?'Automatitzacions':'Automatizaciones'}</h2><p className="mb-5 text-sm text-mute">{lang==='en'?'Example workflows in the connected portfolio. No real transactions.':lang==='ca'?'Circuits d’exemple a la web connectada, sense transaccions reals.':'Circuitos de ejemplo en la versión conectada de la web. Sin transacciones reales.'}</p><div className="grid gap-3 sm:grid-cols-2">{links.map(([name,desc,path])=><article key={path} className="card p-5"><h3 className="text-lg font-bold">{name}</h3><p className="my-2 text-sm text-mute">{desc}</p><a className="btn-ghost" href={root+path}>{lang==='en'?'Open':lang==='ca'?'Obrir':'Abrir'}</a></article>)}</div></section>}

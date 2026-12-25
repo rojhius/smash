@@ -31,3 +31,5 @@
 @keyframes splashbar { from { width: 0 } to { width: 100% } }
 @keyframes splashzoom { from { transform: scale(1.04) } to { transform: scale(1) } }
 html, body, #root { min-height: 100dvh; }
+
+body:not(.smash-club-admin) .rpw-shell[data-repartus-centre="smash"],body:not(.smash-club-admin) .rpw-portal{display:none!important}

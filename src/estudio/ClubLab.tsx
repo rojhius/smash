@@ -47,8 +47,8 @@ const isBooking = (b: LabBooking) => !isBlock(b)
 const statusText = (b: LabBooking) =>
   b.status === 'checked-in' ? 'Ha llegado' : b.status === 'cancelled' ? 'Cancelada' : b.status === 'no-show' ? 'No presentado' : isBlock(b) ? 'Bloqueada' : 'Pendiente de llegar'
 
-type Section = 'resumen' | 'agenda' | 'recepcion' | 'precios'
-const sectionCards: Record<Section, number[]> = { resumen:[30], agenda:[26], recepcion:[25,27], precios:[28,29] }
+type Section = 'resumen' | 'agenda' | 'recepcion' | 'precios' | 'bonos'
+const sectionCards: Record<Section, number[]> = { resumen:[30], agenda:[26], recepcion:[25,27], precios:[28,29], bonos:[28] }
 export function ClubLab({ state, update, notify, section, selectedClubId }: Props & {section?: Section; selectedClubId?: string}) {
   const show = (n:number) => !section || sectionCards[section].includes(n)
   const mine = state.bookings.find(b => b.id === state.selectedId && active(b) && isBooking(b))

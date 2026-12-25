@@ -4,6 +4,7 @@ import { useT } from './i18n'
 import { useStore } from './store'
 import { PlayerApp } from './Player'
 import { ClubApp } from './ClubAdmin'
+import { ClubAccess, clubRouteAllowed, readClubRole, saveClubRole, type ClubRole } from './ClubAccess'
 import logoUrl from './assets/logo.jpg'
 import { FullscreenButton, LangSwitch, Logo, Splash, Toasts, go, useAutoFullscreen, useRoute } from './ui'
 
@@ -16,10 +17,17 @@ export default function App() {
   const path = oldStudioRoute(route, window.location.search) ?? route
   useEffect(() => { if (path !== route) window.location.replace('#'+path) },[route,path])
   const [splash, setSplash] = useState(() => !window.location.hash || window.location.hash === '#/')
+  const [clubRole,setClubRole]=useState<ClubRole | null>(readClubRole)
+  const clubRoute=path.startsWith('/club')
+  const clubPath=clubRole==='reception'&&!clubRouteAllowed(clubRole,path)?'/club/recepcion':path
+  useEffect(()=>{ if(clubRoute&&clubRole&&clubPath!==path) go(clubPath) },[clubRoute,clubRole,clubPath,path])
+  const login=(role:ClubRole)=>{saveClubRole(role);setClubRole(role);if(role==='reception'&&!clubRouteAllowed(role,path))go('/club/recepcion')}
+  const logout=()=>{saveClubRole(null);setClubRole(null)}
+  useEffect(()=>{const active=clubRoute&&clubRole==='admin';document.body.classList.toggle('smash-club-admin',active);if(!active){const d=document.querySelector('.rpw-portal')?.shadowRoot?.querySelector('dialog');if(d?.open)d.close()}if(active&&window.location.pathname.startsWith('/smash/')&&!document.querySelector('script[data-workplace="smash"]')){const el=document.createElement('script');el.type='module';el.src='../integraciones/repartus-workplace.js';el.dataset.workplace='smash';el.dataset.bridge='/repartus/bridge.html';document.body.append(el)}},[clubRoute,clubRole])
   useAutoFullscreen()
   return (
     <>
-      <RoleToolsProvider>{path.startsWith('/jugador') ? <PlayerApp route={path} /> : path.startsWith('/club') ? <ClubApp route={path} /> : <Landing />}</RoleToolsProvider>
+      <RoleToolsProvider>{path.startsWith('/jugador') ? <PlayerApp route={path} /> : clubRoute ? (clubRole ? <ClubApp route={clubPath} role={clubRole} onLogout={logout} /> : <ClubAccess path={path} onLogin={login} />) : <Landing />}</RoleToolsProvider>
       <Toasts />
       {splash && <Splash onDone={() => setSplash(false)} />}
     </>
